@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Microscope — Biology Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Karla:wght@300;400;500;600;700&family=Kalam:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   TOKENS — biology series: dark specimen-cabinet / field-journal
+============================================================ */
+:root{
+  --bg: #0d1a15;
+  --bg-2: #142922;
+  --bg-3: #1b352b;
+  --bg-3-hi: #234438;
+  --paper: #eef5f0;
+  --paper-dim: #a9c2b5;
+  --paper-faint: #6e8a7c;
+  --leaf: #4fd18b;
+  --leaf-dim: #2a6b4d;
+  --leaf-glow: rgba(79,209,139,0.18);
+  --blood: #ef5a6f;
+  --blood-dim: #8a2e3a;
+  --blood-glow: rgba(239,90,111,0.18);
+  --gold: #ffc857;
+  --gold-dim: #a17d34;
+  --water: #4fc3e0;
+  --water-dim: #2d6478;
+  --line: rgba(238,245,240,0.14);
+  --line-soft: rgba(238,245,240,0.07);
+  --shadow: 0 20px 50px rgba(0,0,0,0.5);
+  --radius: 14px;
+  --serif: "Cormorant Garamond", serif;
+  --hand: "Kalam", cursive;
+  --body: "Karla", sans-serif;
+  --mono: "Space Mono", monospace;
+  --maxw: 1180px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+*,*::before,*::after{ box-sizing: border-box; }
+html{ scroll-behavior: smooth; }
+body{
+  margin:0;
+  background: var(--bg);
+  color: var(--paper);
+  font-family: var(--body);
+  font-size: 16.5px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+::selection{ background: var(--gold); color: #241a08; }
+
+img,svg{ display:block; max-width:100%; }
+a{ color: var(--leaf); }
+h1,h2,h3,h4{ font-family: var(--serif); font-weight: 600; margin: 0; color: var(--paper); }
+p{ margin: 0 0 1em; color: var(--paper); }
+p:last-child{ margin-bottom:0; }
+button{ font-family: inherit; }
+
+.container{ max-width: var(--maxw); margin: 0 auto; padding: 0 28px; position: relative; }
+@media (max-width: 640px){ .container{ padding: 0 18px; } }
+
+/* subtle paper grain texture */
+body::before{
+  content:"";
+  position: fixed; inset:0; z-index: 0; pointer-events:none;
+  opacity: .5;
+  background-image: radial-gradient(rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 3px 3px;
+  mix-blend-mode: overlay;
+}
+
+/* ============================================================
+   AMBIENT CANVAS (drifting spores / pollen behind hero)
+============================================================ */
+#driftCanvas{
+  position: fixed; inset:0; width:100%; height:100%;
+  z-index:0; pointer-events:none; opacity:.5;
+}
+
+/* ============================================================
+   PROGRESS RAIL / NAV
+============================================================ */
+.rail{
+  position: fixed; top:0; left:0; height:100%;
+  width: 252px;
+  padding: 28px 14px 28px 28px;
+  z-index: 40;
+  display:flex; flex-direction:column;
+  transform: translateX(-100%);
+  transition: transform .45s cubic-bezier(.2,.8,.2,1);
+}
+.rail.is-open{ transform: translateX(0); }
+.rail__scroll{
+  overflow-y:auto; padding-right:8px; margin-top:14px;
+  scrollbar-width: thin; scrollbar-color: var(--bg-3-hi) transparent;
+}
+.rail__brand{
+  font-family: var(--hand); font-size: 1.5rem; color: var(--gold);
+  display:flex; align-items:center; gap:8px;
+}
+.rail__brand small{ font-family: var(--mono); font-size:.6rem; color: var(--paper-faint); letter-spacing:.12em; }
+.rail a.rail__item{
+  display:flex; align-items:center; gap:10px;
+  padding: 7px 10px; margin: 1px 0;
+  border-radius: 8px;
+  text-decoration:none;
+  color: var(--paper-dim);
+  font-size: .82rem;
+  line-height:1.3;
+  transition: background .2s, color .2s;
+}
+.rail a.rail__item:hover{ background: var(--line-soft); color: var(--paper); }
+.rail a.rail__item.is-active{ color: var(--gold); background: rgba(255,200,87,0.09); }
+.rail__box{
+  width:14px; height:14px; border-radius:4px; flex:none;
+  border: 1.5px solid var(--paper-faint);
+  position: relative;
+}
+.rail a.rail__item.is-done .rail__box{ border-color: var(--leaf); background: var(--leaf); }
+.rail a.rail__item.is-done .rail__box::after{
+  content:""; position:absolute; left:2px; top:-1px; width:4px; height:8px;
+  border-right:2px solid #0d1a15; border-bottom:2px solid #0d1a15;
+  transform: rotate(45deg);
+}
+.rail a.rail__item.is-active .rail__box{ border-color: var(--gold); }
+
+.railToggle{
+  position: fixed; top:18px; left:18px; z-index: 50;
+  width:44px; height:44px; border-radius:50%;
+  background: var(--bg-3); border:1px solid var(--line);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; color: var(--paper);
+  box-shadow: var(--shadow);
+}
+.railToggle span, .railToggle span::before, .railToggle span::after{
+  content:""; display:block; width:18px; height:2px; background: var(--paper); border-radius:2px;
+  transition: transform .3s, opacity .3s;
+}
+.railToggle span::before{ position:relative; top:-5px; }
+.railToggle span::after{ position:relative; top:3px; }
+.railToggle.is-open span{ background: transparent; }
+.railToggle.is-open span::before{ top:0; transform: rotate(45deg); }
+.railToggle.is-open span::after{ top:-2px; transform: rotate(-45deg); }
+
+.topProgress{
+  position: fixed; top:0; left:0; height:3px; background: linear-gradient(90deg,var(--leaf),var(--gold),var(--blood));
+  z-index: 60; width:0%; transition: width .1s linear;
+}
+
+.railScrim{
+  position: fixed; inset:0; background: rgba(10,8,5,0.55); z-index:35;
+  opacity:0; pointer-events:none; transition: opacity .3s;
+}
+.railScrim.is-open{ opacity:1; pointer-events:auto; }
+
+@media (min-width: 1240px){
+  .rail{ transform: translateX(0); background:transparent; }
+  .railToggle, .railScrim{ display:none; }
+  main, .hero, footer.site-footer{ margin-left: 252px; }
+}
+
+/* ============================================================
+   HERO
+============================================================ */
+.hero{
+  position: relative; min-height: 100svh;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; padding: 90px 20px 60px;
+  overflow: hidden;
+  z-index:1;
+}
+.hero__eyebrow{
+  font-family: var(--mono); letter-spacing:.3em; text-transform:uppercase;
+  color: var(--leaf); font-size: .7rem; margin-bottom: 18px;
+  opacity:0; animation: fadeUp .9s .1s forwards ease;
+}
+.hero__title{
+  font-size: clamp(2.6rem, 7.5vw, 5.6rem);
+  font-style: italic;
+  font-weight: 600;
+  color: var(--paper);
+  line-height: 1.05;
+  opacity:0; animation: fadeUp 1s .25s forwards ease;
+}
+.hero__title em{ color: var(--blood); font-style: italic; }
+.hero__tagline{
+  font-family: var(--hand); font-size: clamp(1.25rem, 2.4vw, 1.8rem);
+  color: var(--paper-dim); margin-top: 18px; max-width: 640px;
+  opacity:0; animation: fadeUp 1s .45s forwards ease;
+}
+.hero__stage{
+  margin-top: 40px; width: min(90vw, 480px);
+  opacity:0; animation: fadeUp 1.2s .6s forwards ease;
+}
+.hero__scroll{
+  margin-top: 36px; display:flex; flex-direction:column; align-items:center; gap:8px;
+  color: var(--paper-faint); font-family: var(--mono); font-size:.66rem; letter-spacing:.2em; text-transform:uppercase;
+  opacity:0; animation: fadeUp 1s .8s forwards ease;
+}
+.hero__scroll .chevron{ width:14px; height:14px; border-right:2px solid var(--paper-faint); border-bottom:2px solid var(--paper-faint); transform: rotate(45deg); animation: bob 1.6s infinite ease-in-out; }
+
+@keyframes fadeUp{ from{ opacity:0; transform: translateY(16px);} to{opacity:1; transform:none;} }
+@keyframes bob{ 0%,100%{ transform: rotate(45deg) translate(0,0);} 50%{ transform: rotate(45deg) translate(4px,4px);} }
+
+/* ============================================================
+   SECTION SHELL
+============================================================ */
+main{ position:relative; z-index:1; }
+.chapter-section{
+  padding: 88px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.chapter-section:first-child{ border-top:none; }
+.chapter-section.is-human{ background: linear-gradient(180deg, transparent, rgba(239,90,111,0.035) 15%, rgba(239,90,111,0.035) 85%, transparent); }
+.chapter-section.is-plant{ background: linear-gradient(180deg, transparent, rgba(79,209,139,0.035) 15%, rgba(79,209,139,0.035) 85%, transparent); }
+
+.sec-head{ max-width: 760px; margin-bottom: 40px; }
+.sec-eyebrow{
+  font-family: var(--mono); color: var(--gold); font-size:.76rem;
+  letter-spacing:.14em; margin-bottom: 10px; display:flex; align-items:center; gap:10px;
+}
+.sec-eyebrow::before{ content:""; width:26px; height:1px; background: var(--gold); display:inline-block; }
+.sec-eyebrow.is-plant{ color: var(--leaf); } .sec-eyebrow.is-plant::before{ background: var(--leaf); }
+.sec-eyebrow.is-human{ color: var(--blood); } .sec-eyebrow.is-human::before{ background: var(--blood); }
+.sec-title{ font-size: clamp(1.8rem, 3.4vw, 2.6rem); margin-bottom: 14px; }
+.sec-title i{ font-style: italic; }
+.sec-lede{ color: var(--paper-dim); font-size: 1.05rem; max-width: 680px; }
+
+.reveal{ opacity:0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+.reveal.is-visible{ opacity:1; transform:none; }
+
+/* ============================================================
+   PROSE / CARDS SHARED
+============================================================ */
+.prose{ color: var(--paper); max-width: 760px; }
+.prose p{ margin-bottom: 1.1em; }
+.prose strong{ color: var(--gold); font-weight:600; }
+.prose strong.leaf{ color: var(--leaf); }
+.prose strong.blood{ color: var(--blood); }
+
+.grid-2{ display:grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.grid-3{ display:grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+.grid-4{ display:grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+@media (max-width: 860px){ .grid-2{ grid-template-columns:1fr; } .grid-3{ grid-template-columns: 1fr 1fr; } .grid-4{ grid-template-columns:1fr 1fr; } }
+@media (max-width: 560px){ .grid-3{ grid-template-columns: 1fr; } .grid-4{ grid-template-columns:1fr; } }
+
+.panel{
+  background: linear-gradient(180deg, var(--bg-3), var(--bg-2));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 26px;
+  box-shadow: var(--shadow);
+}
+.panel.is-plant{ border-color: var(--leaf-dim); }
+.panel.is-human{ border-color: var(--blood-dim); }
+
+/* specimen-label aside */
+.aside{
+  position:relative;
+  margin: 28px 0; padding: 18px 22px 18px 54px;
+  border: 1.5px dashed var(--gold-dim);
+  border-radius: 12px;
+  background: rgba(255,200,87,0.05);
+  max-width: 720px;
+}
+.aside::before{
+  content: "❧"; position:absolute; left:18px; top:14px; color: var(--gold); font-size:1.2rem;
+}
+.aside__label{
+  font-family: var(--hand); font-size: 1.3rem; color: var(--gold); display:block; margin-bottom:4px;
+}
+.aside p{ color: var(--paper-dim); font-size: .96rem; margin:0; }
+.aside p + p{ margin-top:.6em; }
+
+.callout-row{ display:flex; flex-wrap:wrap; gap:22px; margin: 28px 0; }
+.callout-row .aside{ flex:1 1 300px; margin:0; }
+
+.numeral{
+  font-family: var(--mono); font-size:.72rem; color: var(--bg);
+  background: var(--gold); border-radius:5px; padding: 2px 7px; font-weight:600;
+}
+.numeral.is-plant{ background: var(--leaf); }
+.numeral.is-human{ background: var(--blood); }
+
+/* ============================================================
+   BUTTONS / CHIPS / TABS
+============================================================ */
+.btn{
+  font-family: var(--mono); font-size:.8rem; letter-spacing:.02em;
+  background: var(--gold); color:#241a08; border:none; border-radius:9px;
+  padding: 11px 20px; cursor:pointer; font-weight:700;
+  transition: transform .15s ease, box-shadow .15s ease, background .2s;
+  box-shadow: 0 6px 16px rgba(255,200,87,0.18);
+}
+.btn:hover{ transform: translateY(-2px); background: #ffd47a; }
+.btn:active{ transform: translateY(0); }
+.btn--ghost{ background: transparent; color: var(--paper); border: 1px solid var(--line); box-shadow:none; }
+.btn--ghost:hover{ background: var(--line-soft); border-color: var(--gold-dim); color:var(--gold); }
+.btn--leaf{ background: var(--leaf); color:#0a1f14; box-shadow: 0 6px 16px rgba(79,209,139,0.22); }
+.btn--leaf:hover{ background: #6fe0a3; }
+.btn--blood{ background: var(--blood); color:#2e0a10; box-shadow: 0 6px 16px rgba(239,90,111,0.22); }
+.btn--blood:hover{ background: #ff7a8c; }
+.btn[disabled]{ opacity:.4; cursor:not-allowed; transform:none !important; }
+
+.chip{
+  display:inline-flex; align-items:center; gap:6px;
+  font-family: var(--mono); font-size:.76rem;
+  padding: 7px 13px; border-radius: 20px;
+  border: 1px solid var(--line); color: var(--paper-dim);
+  background: var(--bg-2); cursor:pointer;
+  transition: all .18s ease;
+}
+.chip:hover{ border-color: var(--gold-dim); color: var(--paper); }
+.chip.is-active{ background: var(--gold); color:#241a08; border-color: var(--gold); font-weight:700; }
+.chip.is-active.leaf{ background: var(--leaf); color:#0a1f14; border-color: var(--leaf); }
+.chip.is-active.blood{ background: var(--blood); color:#2e0a10; border-color: var(--blood); }
+.chip-row{ display:flex; flex-wrap:wrap; gap:9px; margin: 18px 0; }
+
+.tabset__nav{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px; }
+.tab-panel{ display:none; }
+.tab-panel.is-active{ display:block; animation: fadeUp .5s ease; }
+
+/* ============================================================
+   TABLES
+============================================================ */
+.table-wrap{ overflow-x:auto; border-radius: var(--radius); border:1px solid var(--line); }
+table.data-table{ width:100%; border-collapse:collapse; font-size:.92rem; min-width: 440px; }
+table.data-table caption{ caption-side: top; text-align:left; font-family:var(--mono); font-size:.75rem; color:var(--paper-faint); padding:10px 16px; }
+table.data-table th, table.data-table td{ padding: 11px 16px; text-align:left; border-bottom:1px solid var(--line-soft); }
+table.data-table thead th{
+  background: var(--bg-3); color: var(--gold); font-family: var(--mono); font-weight:600; font-size:.76rem;
+  letter-spacing:.04em; text-transform:uppercase; position: sticky; top:0;
+}
+table.data-table tbody tr{ background: var(--bg-2); transition: background .15s; }
+table.data-table tbody tr:hover{ background: var(--bg-3); }
+table.data-table td.mono, table.data-table th.mono{ font-family: var(--mono); }
+
+/* ============================================================
+   MISC BASE
+============================================================ */
+.divider-quote{
+  font-family: var(--serif); font-style:italic; font-size: clamp(1.3rem,3vw,1.9rem);
+  color: var(--paper); text-align:center; max-width:780px; margin: 0 auto; line-height:1.5;
+}
+.divider-quote span{ color: var(--gold); }
+.key-term{ border-bottom: 1.5px dotted var(--gold-dim); cursor:help; }
+
+footer.site-footer{
+  padding: 50px 0 70px; text-align:center; color: var(--paper-faint); font-family: var(--mono); font-size:.78rem;
+  border-top: 1px solid var(--line-soft);
+}
+footer.site-footer .hand{ font-family: var(--hand); color: var(--paper-dim); font-size:1.3rem; display:block; margin-bottom:10px; }
+
+.sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+
+.goal-card{
+  display:flex; gap:12px; align-items:flex-start;
+  background: var(--bg-2); border:1px solid var(--line); border-radius:12px;
+  padding: 15px 17px; font-size:.9rem; color: var(--paper-dim);
+  transition: border-color .2s, transform .2s;
+}
+.goal-card:hover{ border-color: var(--gold-dim); transform: translateY(-2px); }
+.goal-card .tick{
+  flex:none; width:20px; height:20px; border-radius:6px; border:1.5px solid var(--leaf-dim);
+  display:flex; align-items:center; justify-content:center; margin-top:2px;
+}
+.goal-card .tick svg{ width:11px; height:11px; }
+
+/* ============================================================
+   PROCESS CARDS (imbibition / diffusion / osmosis etc.)
+============================================================ */
+.process-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:20px; }
+@media (max-width: 900px){ .process-grid{ grid-template-columns:1fr; } }
+.process-card{
+  background: var(--bg-2); border:1px solid var(--line); border-radius: var(--radius);
+  padding: 22px; display:flex; flex-direction:column; gap:14px;
+}
+.process-card__stage{ min-height:130px; display:flex; align-items:center; justify-content:center; background: var(--bg); border-radius:10px; border:1px solid var(--line-soft); }
+.process-card h4{ font-size:1.15rem; }
+.process-card p{ color: var(--paper-dim); font-size:.88rem; }
+.process-card__controls{ display:flex; gap:8px; flex-wrap:wrap; }
+
+/* ============================================================
+   SIMULATION STAGE (generic dark stage for canvases/svgs)
+============================================================ */
+.sim-stage{
+  background: radial-gradient(ellipse at center, rgba(255,255,255,0.03), transparent 70%), var(--bg-2);
+  border:1px solid var(--line); border-radius: var(--radius);
+  padding: 26px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+  position:relative; overflow:hidden;
+}
+.sim-stage__caption{ font-family: var(--mono); font-size:.83rem; color: var(--paper-dim); text-align:center; min-height:2.4em; }
+.sim-stage__caption b{ color: var(--gold); }
+.sim-controls{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.slider-row{ display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+.slider-row label{ font-family: var(--mono); font-size:.78rem; color: var(--paper-dim); min-width:110px; }
+.slider-row input[type=range]{ flex:1; accent-color: var(--leaf); }
+.slider-row .val{ font-family: var(--mono); font-size:.82rem; color: var(--gold); min-width:60px; text-align:right; }
+
+/* ============================================================
+   STEPPER (reused: cardiac cycle, water path)
+============================================================ */
+.stepper{
+  background: radial-gradient(ellipse at center, rgba(255,255,255,0.03), transparent 70%), var(--bg-2);
+  border:1px solid var(--line); border-radius: var(--radius);
+  padding: 28px; position:relative; overflow:hidden;
+}
+.stepper__dots{ display:flex; justify-content:center; gap:8px; margin-bottom:20px; }
+.stepper__dots .dot{ width:8px; height:8px; border-radius:50%; background: var(--line); transition: background .3s, transform .3s; }
+.stepper__dots .dot.is-active{ background: var(--gold); transform: scale(1.3); }
+.stepper__dots .dot.is-done{ background: var(--leaf-dim); }
+.stepper__title{ font-family: var(--mono); color: var(--gold); font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; margin-bottom:14px; text-align:center; }
+.stepper__content{ color: var(--paper-dim); font-size:.95rem; text-align:center; }
+.stepper__controls{ display:flex; justify-content:center; gap:10px; margin-top:22px; }
+
+/* ============================================================
+   BLOOD COMPATIBILITY CHECKER
+============================================================ */
+.compat-picker{ display:grid; grid-template-columns: 1fr auto 1fr; gap:18px; align-items:center; }
+@media (max-width: 640px){ .compat-picker{ grid-template-columns:1fr; } }
+.compat-picker select{
+  width:100%; background: var(--bg-2); color: var(--paper); border:1px solid var(--line);
+  border-radius:10px; padding: 13px 14px; font-family: var(--mono); font-size:.95rem;
+}
+.compat-picker .arrow-sign{ font-family:var(--mono); color: var(--paper-faint); font-size:1.4rem; text-align:center; }
+.compat-result{
+  margin-top: 26px; padding: 26px; border-radius: var(--radius);
+  border: 1px solid var(--line); text-align:center; background: var(--bg-2);
+}
+.compat-result.is-ok{ border-color: var(--leaf); background: rgba(79,209,139,0.08); }
+.compat-result.is-bad{ border-color: var(--blood); background: rgba(239,90,111,0.08); }
+.compat-result .verdict{ font-family: var(--serif); font-style:italic; font-size:1.6rem; }
+.compat-result.is-ok .verdict{ color: var(--leaf); }
+.compat-result.is-bad .verdict{ color: var(--blood); }
+.compat-result .why{ color: var(--paper-dim); font-size:.9rem; margin-top:10px; }
+
+.grid8{ display:grid; grid-template-columns: repeat(4,1fr); gap:8px; margin-top:20px; }
+@media (max-width:700px){ .grid8{ grid-template-columns: repeat(2,1fr); } }
+.bg-cell{
+  text-align:center; padding:10px; border-radius:8px; border:1px solid var(--line); background: var(--bg-2);
+  font-family: var(--mono); font-size:.78rem; color: var(--paper-dim); cursor:default;
+}
+.bg-cell b{ display:block; color: var(--paper); font-size:1rem; margin-bottom:2px; }
+.bg-cell.universal-donor{ border-color: var(--leaf); }
+.bg-cell.universal-recipient{ border-color: var(--gold); }
+
+/* ============================================================
+   BLOOD PRESSURE GAUGE
+============================================================ */
+.bp-layout{ display:grid; grid-template-columns: 1fr 1fr; gap:30px; align-items:center; }
+@media (max-width: 780px){ .bp-layout{ grid-template-columns:1fr; } }
+.bp-gauge-wrap{ text-align:center; }
+.bp-reading{ font-family: var(--mono); font-size:2.4rem; color: var(--paper); margin-top:10px; }
+.bp-reading small{ font-size:1rem; color: var(--paper-faint); }
+.bp-category{ font-family: var(--hand); font-size:1.5rem; margin-top:6px; }
+.bp-category.normal{ color: var(--leaf); }
+.bp-category.elevated{ color: var(--gold); }
+.bp-category.high{ color: var(--blood); }
+
+/* ============================================================
+   CELL / COMPONENT EXPLORER (blood cells)
+============================================================ */
+.cell-tabs{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px; }
+.cell-explorer{ display:grid; grid-template-columns: 1fr 1.2fr; gap:30px; align-items:center; }
+@media (max-width: 820px){ .cell-explorer{ grid-template-columns:1fr; } }
+.cell-stat{ display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px dashed var(--line-soft); font-size:.9rem; }
+.cell-stat b{ color: var(--gold); font-family: var(--mono); font-weight:700; }
+
+/* ============================================================
+   COMPARE CARDS (artery/vein/capillary, plant/human summary)
+============================================================ */
+.compare-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:18px; }
+@media (max-width: 860px){ .compare-grid{ grid-template-columns:1fr; } }
+.compare-card{ border-radius: var(--radius); padding:24px; border:1px solid var(--line); }
+.compare-card.c-artery{ background: linear-gradient(160deg, rgba(239,90,111,0.12), var(--bg-2)); border-color: var(--blood-dim); }
+.compare-card.c-vein{ background: linear-gradient(160deg, rgba(79,195,224,0.14), var(--bg-2)); border-color: var(--water-dim); }
+.compare-card.c-capillary{ background: linear-gradient(160deg, rgba(255,200,87,0.12), var(--bg-2)); border-color: var(--gold-dim); }
+.compare-card h4{ font-size:1.2rem; margin-bottom:12px; }
+.compare-card.c-artery h4{ color: var(--blood); }
+.compare-card.c-vein h4{ color: var(--water); }
+.compare-card.c-capillary h4{ color: var(--gold); }
+.compare-card ul{ margin:0; padding-left: 18px; color: var(--paper-dim); font-size:.9rem; }
+.compare-card li{ margin-bottom:7px; }
+
+.duality-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:22px; }
+@media (max-width: 780px){ .duality-grid{ grid-template-columns:1fr; } }
+.duality-card{ border-radius: var(--radius); padding:26px; border:1.5px solid; }
+.duality-card.plant{ border-color: var(--leaf-dim); background: linear-gradient(160deg, rgba(79,209,139,0.1), var(--bg-2)); }
+.duality-card.human{ border-color: var(--blood-dim); background: linear-gradient(160deg, rgba(239,90,111,0.1), var(--bg-2)); }
+.duality-card h4{ font-size:1.3rem; margin-bottom:14px; }
+.duality-card.plant h4{ color: var(--leaf); }
+.duality-card.human h4{ color: var(--blood); }
+.duality-card ul{ margin:0; padding-left:18px; color:var(--paper-dim); font-size:.92rem; }
+.duality-card li{ margin-bottom:8px; }
+
+.mnemonic-box{
+  margin-top:34px; padding: 24px 28px; border-radius: var(--radius);
+  background: var(--bg-3); border:1px dashed var(--gold-dim); text-align:center;
+}
+.mnemonic-box .word{ font-family: var(--hand); font-size: 2rem; color: var(--gold); }
+.mnemonic-box p{ color: var(--paper-dim); margin-top:8px; }
+
+.cheat-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:14px; margin-top:20px; }
+@media (max-width: 860px){ .cheat-grid{ grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px){ .cheat-grid{ grid-template-columns: 1fr; } }
+.cheat-card{ background: var(--bg-2); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+.cheat-card .name{ font-size:.9rem; color: var(--paper); margin-bottom:6px; font-weight:600; }
+.cheat-card .detail{ font-family: var(--body); color: var(--paper-dim); font-size:.83rem; }
+
+/* ============================================================
+   HEART HOTSPOT DIAGRAM
+============================================================ */
+.hotspot-wrap{ position:relative; }
+.hotspot{
+  position:absolute; width:16px; height:16px; border-radius:50%;
+  background: var(--gold); border:2px solid var(--bg); cursor:pointer;
+  box-shadow: 0 0 0 4px rgba(255,200,87,0.25);
+  transition: transform .2s;
+}
+.hotspot:hover, .hotspot.is-active{ transform: scale(1.3); background: var(--blood); }
+.hotspot-readout{
+  margin-top:18px; padding:18px 22px; border-radius:12px; background: var(--bg-2); border:1px solid var(--line);
+  min-height:80px;
+}
+.hotspot-readout h5{ font-family: var(--serif); font-style:italic; font-size:1.2rem; color:var(--gold); margin-bottom:6px; }
+.hotspot-readout p{ color: var(--paper-dim); font-size:.9rem; }
+
+/* ============================================================
+   ICON LIST (functions of blood, factors etc.)
+============================================================ */
+.icon-list{ display:grid; grid-template-columns: repeat(2,1fr); gap:14px; }
+@media (max-width: 700px){ .icon-list{ grid-template-columns:1fr; } }
+.icon-item{ display:flex; gap:14px; align-items:flex-start; background: var(--bg-2); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+.icon-item .num{ font-family: var(--serif); font-style:italic; font-size:1.5rem; color: var(--gold); flex:none; width:32px; }
+.icon-item p{ font-size:.9rem; color: var(--paper-dim); margin:0; }
+.icon-item strong{ color: var(--paper); }
+
+/* ============================================================
+   TOGGLE SWITCH (active/passive, systole/diastole etc.)
+============================================================ */
+.toggle-row{ display:flex; justify-content:center; gap:0; margin-bottom:20px; border:1px solid var(--line); border-radius:12px; overflow:hidden; width:fit-content; margin-left:auto; margin-right:auto; }
+.toggle-row button{
+  padding: 10px 22px; background: var(--bg-2); color: var(--paper-dim); border:none; cursor:pointer;
+  font-family: var(--mono); font-size:.82rem; transition: background .2s, color .2s;
+}
+.toggle-row button.is-active{ background: var(--leaf); color:#0a1f14; font-weight:700; }
+
+/* ============================================================
+   PROCEDURE LIST (individual activity cards)
+============================================================ */
+.procedure-list{ counter-reset: step; margin: 18px 0; }
+.procedure-item{ display:flex; gap:16px; margin-bottom:16px; align-items:flex-start; }
+.procedure-item::before{
+  counter-increment: step; content: counter(step);
+  flex:none; width:30px; height:30px; border-radius:9px;
+  background: var(--leaf); color:#0a1f14; font-family:var(--mono); font-weight:700; font-size:.85rem;
+  display:flex; align-items:center; justify-content:center;
+}
+.procedure-item p{ color: var(--paper-dim); font-size:.93rem; margin:0; padding-top:5px; }
+.caution-box{
+  margin-top:18px; padding:16px 20px; border-radius:12px; background: rgba(239,90,111,0.08);
+  border: 1px solid var(--blood-dim); font-size:.88rem; color: var(--paper-dim);
+}
+.caution-box b{ color: var(--blood); }
+.materials-row{ display:flex; flex-wrap:wrap; gap:8px; margin: 14px 0 20px; }
+.material-chip{
+  font-family: var(--mono); font-size:.76rem; padding: 6px 12px; border-radius:20px;
+  background: var(--bg-3); border:1px solid var(--line); color: var(--paper-dim);
+}
+.activity-label{
+  font-family: var(--hand); font-size:1.3rem; color: var(--gold); display:flex; align-items:center; gap:8px; margin-bottom:14px;
+}
+
+/* ============================================================
+   SMALL ANIMATION HELPERS
+============================================================ */
+.travel-dot{ fill: var(--water); filter: drop-shadow(0 0 4px rgba(79,195,224,0.9)); transition: cx 0.9s ease, cy 0.9s ease; }
+.vapor-dot{ fill: var(--paper-dim); opacity:.8; }
+.chamber-rect{ transition: fill .5s, opacity .5s; }
+.chamber-rect.is-active{ filter: drop-shadow(0 0 8px currentColor); }
+.valve-gap{ transition: opacity .4s; }
+.flow-arrow{ transition: opacity .4s; opacity:0; }
+.flow-arrow.is-shown{ opacity:1; }
+
+
+
+</style>
+</head>
+<body>
+<canvas id="driftCanvas"></canvas>
+<div class="topProgress" id="topProgress"></div>
+<div class="railScrim" id="railScrim"></div>
+<button class="railToggle" id="railToggle" aria-label="Toggle contents"><span></span></button>
+
+<nav class="rail" id="rail" aria-label="Contents">
+  <div class="rail__brand">❧ Biology 9–10 <small>§ 2.5</small></div>
+  <div class="rail__scroll">
+    <a href="#intro" class="rail__item" data-target="intro"><span class="rail__box"></span>Why microscopes matter</a>
+    <a href="#simple" class="rail__item" data-target="simple"><span class="rail__box"></span>2.5.1 Simple microscope</a>
+    <a href="#compound" class="rail__item" data-target="compound"><span class="rail__box"></span>2.5.2 Compound microscope</a>
+    <a href="#electron" class="rail__item" data-target="electron"><span class="rail__box"></span>Electron microscope</a>
+    <a href="#activity" class="rail__item" data-target="activity"><span class="rail__box"></span>Activity · onion cell</a>
+    <a href="#summary" class="rail__item" data-target="summary"><span class="rail__box"></span>Big picture</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero__eyebrow">Biology · Class 9–10 · Cell &amp; Tissue of Organism, §2.5</div>
+  <h1 class="hero__title">A window into<br>the <em>invisible</em></h1>
+  <p class="hero__tagline">what a microscope actually is, part by part — and how to tell simple, compound and electron microscopes apart</p>
+  <div class="hero__stage">
+    <svg viewBox="0 0 300 220" width="100%" style="max-width:220px; margin:0 auto;" aria-hidden="true">
+      <circle cx="150" cy="70" r="46" fill="none" stroke="#4fd18b" stroke-width="1.5" opacity="0.5"/>
+      <circle cx="150" cy="70" r="30" fill="none" stroke="#ffc857" stroke-width="1.5" opacity="0.6"/>
+      <circle cx="150" cy="70" r="14" fill="rgba(79,195,224,0.18)" stroke="#4fc3e0" stroke-width="2"/>
+      <line x1="150" y1="70" x2="230" y2="10" stroke="#eef5f0" stroke-width="2" opacity="0.5"/>
+      <line x1="150" y1="70" x2="235" y2="35" stroke="#eef5f0" stroke-width="2" opacity="0.35"/>
+      <line x1="150" y1="70" x2="220" y2="-8" stroke="#eef5f0" stroke-width="2" opacity="0.25"/>
+    </svg>
+  </div>
+  <div class="hero__scroll">scroll to explore<span class="chevron"></span></div>
+</header>
+
+<main>
+<section class="chapter-section" id="intro">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div class="sec-eyebrow"><span class="numeral">2.5</span> Foundations</div>
+      <h2 class="sec-title">The microscope</h2>
+      <p class="sec-lede">A weapon matters to a fighter. A telescope matters to an astronomer. A microscope matters to every student of biology — it's the only way to see what the naked eye simply can't.</p>
+    </div>
+    <div class="prose reveal">
+      <p>Every microscope you'll meet falls into one of two families, split by what they use to form an image:</p>
+    </div>
+    <div class="grid-2 reveal">
+      <div class="panel is-plant">
+        <h4 style="color:var(--leaf); font-size:1.15rem;">Light microscope</h4>
+        <p style="color:var(--paper-dim); font-size:.9rem; margin-top:8px;">Uses ordinary light (photons) to illuminate the object. The compound microscope in your school lab is a light microscope. Light microscopes come in two forms — <strong style="color:var(--paper);">simple</strong> and <strong style="color:var(--paper);">compound</strong>.</p>
+      </div>
+      <div class="panel is-human">
+        <h4 style="color:var(--blood); font-size:1.15rem;">Electron microscope</h4>
+        <p style="color:var(--paper-dim); font-size:.9rem; margin-top:8px;">Uses a beam of electrons instead of light — note, this is "electron," not "electronic." Its much shorter wavelength reveals detail no light microscope ever could.</p>
+      </div>
+    </div>
+    <div class="aside reveal">
+      <span class="aside__label">Where they differ</span>
+      <p>A <strong>simple microscope</strong> uses a single lens — much like a magnifying glass mounted on a stand. A <strong>compound microscope</strong> uses two lenses working together (an eyepiece and an objective), which is exactly why it reaches far higher magnification.</p>
+    </div>
+  </div>
+</section>
+<section class="chapter-section is-plant" id="simple">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div class="sec-eyebrow is-plant"><span class="numeral is-plant">2.5.1</span> Light microscopes</div>
+      <h2 class="sec-title">Simple microscope</h2>
+      <p class="sec-lede">One lens, one job — magnify whatever sits on the stage below it.</p>
+    </div>
+    <div class="prose reveal">
+      <p>A flat glass stage sits on a vertical pillar rising from the base. Two clips on the stage hold the slide in place. Below the stage, a two‑sided mirror reflects light from an external source up through the stage from underneath. A continuous tube rising from the base holds a lens in a ring at its end — turning the adjustment screw raises or lowers that lens until the object on the slide comes into focus. The base that supports the whole instrument is simply called <strong style="color:var(--paper);">the foot</strong>.</p>
+    </div>
+
+    <div class="panel reveal is-plant">
+      <p style="font-family:var(--mono); font-size:.78rem; color:var(--gold); text-transform:uppercase; letter-spacing:.08em; margin-bottom:16px;">Interactive · click a part to name it</p>
+      <div class="hotspot-wrap" id="simpleHotspotWrap">
+        <svg viewBox="0 0 260 380" width="100%" style="max-width:260px; margin:0 auto; display:block;">
+          <ellipse cx="130" cy="358" rx="65" ry="14" fill="rgba(79,209,139,0.12)" stroke="#4fd18b" stroke-width="2"/>
+          <rect x="124" y="180" width="10" height="172" fill="rgba(238,245,240,0.08)" stroke="#4fd18b" stroke-width="1.5"/>
+          <line x1="134" y1="320" x2="168" y2="332" stroke="#4fd18b" stroke-width="1.5"/>
+          <ellipse cx="178" cy="335" rx="22" ry="9" fill="rgba(79,195,224,0.25)" stroke="#4fc3e0" stroke-width="2" transform="rotate(-15 178 335)"/>
+          <circle cx="112" cy="248" r="8" fill="rgba(255,200,87,0.3)" stroke="#ffc857" stroke-width="2"/>
+          <path d="M92,196 L222,178 L222,162 L92,180 Z" fill="rgba(238,245,240,0.1)" stroke="#4fd18b" stroke-width="1.5"/>
+          <rect x="135" y="171" width="10" height="10" fill="#4fd18b" opacity="0.6"/>
+          <rect x="175" y="165" width="10" height="10" fill="#4fd18b" opacity="0.6"/>
+          <rect x="123" y="80" width="14" height="100" fill="rgba(238,245,240,0.1)" stroke="#4fd18b" stroke-width="1.5"/>
+          <ellipse cx="130" cy="72" rx="17" ry="9" fill="rgba(255,200,87,0.25)" stroke="#ffc857" stroke-width="2"/>
+          <path d="M95,58 C95,30 165,30 165,58" fill="none" stroke="#eef5f0" stroke-width="2.5"/>
+        </svg>
+        <div class="hotspot" style="left:50%; top:9%;" data-part="handle"></div>
+        <div class="hotspot" style="left:50%; top:18%;" data-part="eyepiece"></div>
+        <div class="hotspot" style="left:50%; top:34%;" data-part="drawtube"></div>
+        <div class="hotspot" style="left:65%; top:44%;" data-part="clip"></div>
+        <div class="hotspot" style="left:35%; top:48%;" data-part="stage"></div>
+        <div class="hotspot" style="left:43%; top:65%;" data-part="screw"></div>
+        <div class="hotspot" style="left:50%; top:74%;" data-part="pillar"></div>
+        <div class="hotspot" style="left:68%; top:88%;" data-part="mirror"></div>
+        <div class="hotspot" style="left:50%; top:94%;" data-part="base"></div>
+      </div>
+      <div class="hotspot-readout" id="simpleReadout"></div>
+    </div>
+  </div>
+</section>
+<section class="chapter-section is-human" id="compound">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div class="sec-eyebrow is-human"><span class="numeral is-human">2.5.2</span> Light microscopes</div>
+      <h2 class="sec-title">Compound microscope</h2>
+      <p class="sec-lede">Two lenses working together — an eyepiece and an objective — is what pushes magnification far beyond what a single lens could ever manage.</p>
+    </div>
+
+    <div class="panel reveal is-human">
+      <p style="font-family:var(--mono); font-size:.78rem; color:var(--gold); text-transform:uppercase; letter-spacing:.08em; margin-bottom:16px;">Interactive · click a part to name it</p>
+      <div class="hotspot-wrap" id="compoundHotspotWrap">
+        <svg viewBox="0 0 320 420" width="100%" style="max-width:300px; margin:0 auto; display:block;">
+          <rect x="100" y="388" width="140" height="20" rx="8" fill="rgba(239,90,111,0.12)" stroke="#ef5a6f" stroke-width="2"/>
+          <rect x="163" y="352" width="14" height="38" fill="rgba(238,245,240,0.08)" stroke="#ef5a6f" stroke-width="1.5"/>
+          <circle cx="170" cy="352" r="7" fill="rgba(255,200,87,0.3)" stroke="#ffc857" stroke-width="2"/>
+          <path d="M170,350 C170,280 90,262 90,182 C90,142 98,112 108,92" fill="none" stroke="#ef5a6f" stroke-width="14" stroke-linecap="round" opacity="0.8"/>
+          <circle cx="95" cy="160" r="12" fill="rgba(255,200,87,0.3)" stroke="#ffc857" stroke-width="2"/>
+          <circle cx="95" cy="192" r="9" fill="rgba(255,200,87,0.25)" stroke="#ffc857" stroke-width="2"/>
+          <line x1="108" y1="92" x2="173" y2="207" stroke="#4fc3e0" stroke-width="15" stroke-linecap="round" opacity="0.7"/>
+          <ellipse cx="103" cy="80" rx="17" ry="10" fill="rgba(255,200,87,0.3)" stroke="#ffc857" stroke-width="2"/>
+          <circle cx="173" cy="210" r="15" fill="rgba(79,209,139,0.25)" stroke="#4fd18b" stroke-width="2"/>
+          <rect x="160" y="218" width="10" height="20" rx="3" fill="rgba(79,209,139,0.3)" stroke="#4fd18b" stroke-width="1.5"/>
+          <rect x="178" y="218" width="10" height="20" rx="3" fill="rgba(79,209,139,0.3)" stroke="#4fd18b" stroke-width="1.5"/>
+          <rect x="110" y="250" width="120" height="14" rx="3" fill="rgba(238,245,240,0.1)" stroke="#4fd18b" stroke-width="1.5"/>
+          <circle cx="170" cy="257" r="6" fill="#0d1a15"/>
+          <circle cx="170" cy="276" r="9" fill="rgba(79,195,224,0.25)" stroke="#4fc3e0" stroke-width="2"/>
+          <circle cx="198" cy="276" r="5" fill="rgba(255,200,87,0.3)" stroke="#ffc857" stroke-width="1.5"/>
+          <path d="M155,292 L185,292 L178,306 L162,306 Z" fill="rgba(79,195,224,0.2)" stroke="#4fc3e0" stroke-width="1.5"/>
+          <ellipse cx="170" cy="340" rx="20" ry="9" fill="rgba(239,90,111,0.2)" stroke="#ef5a6f" stroke-width="2" transform="rotate(8 170 340)"/>
+        </svg>
+        <div class="hotspot" style="left:32%; top:18%;" data-part="eyepiece"></div>
+        <div class="hotspot" style="left:41%; top:26%;" data-part="drawtube"></div>
+        <div class="hotspot" style="left:29%; top:37%;" data-part="coarse"></div>
+        <div class="hotspot" style="left:29%; top:45%;" data-part="fine"></div>
+        <div class="hotspot" style="left:24%; top:56%;" data-part="arm"></div>
+        <div class="hotspot" style="left:54%; top:59%;" data-part="stage"></div>
+        <div class="hotspot" style="left:53%; top:83%;" data-part="inclination"></div>
+        <div class="hotspot" style="left:53%; top:87%;" data-part="pillar"></div>
+        <div class="hotspot" style="left:53%; top:95%;" data-part="base"></div>
+        <div class="hotspot" style="left:44%; top:33%;" data-part="bodytube"></div>
+        <div class="hotspot" style="left:54%; top:48%;" data-part="nosepiece"></div>
+        <div class="hotspot" style="left:51%; top:55%;" data-part="objective"></div>
+        <div class="hotspot" style="left:53%; top:64%;" data-part="diaphragm"></div>
+        <div class="hotspot" style="left:62%; top:64%;" data-part="diaphragmscrew"></div>
+        <div class="hotspot" style="left:53%; top:80%;" data-part="mirror"></div>
+      </div>
+      <div class="hotspot-readout" id="compoundReadout"></div>
+    </div>
+
+    <div class="prose reveal" style="margin-top:30px;">
+      <p>A quick tour of the frame: the <strong>stand</strong> is the vertical pillar on the base; the curved part above it is the <strong>arm</strong>; the platform beneath is the <strong>base</strong>; the <strong>stage</strong> attaches to the arm's lower part; and the <strong>body tube</strong> is the tubular section up top, holding the eyepiece at one end and the objectives at the other.</p>
+    </div>
+
+    <div class="grid-2 reveal">
+      <div class="panel is-human">
+        <h4 style="color:var(--blood); font-size:1.05rem;">Nose piece &amp; objectives</h4>
+        <p style="color:var(--paper-dim); font-size:.88rem; margin-top:8px;">The revolving turret below the body tube — the <strong style="color:var(--paper);">nose piece</strong> — holds several objective lenses at once, so you can rotate between them.</p>
+      </div>
+      <div class="panel is-human">
+        <h4 style="color:var(--blood); font-size:1.05rem;">Eye piece</h4>
+        <p style="color:var(--paper-dim); font-size:.88rem; margin-top:8px;">One lens (monocular) or two (binocular) fit into the top of the body tube, typically magnifying <strong style="color:var(--paper);">10×–20×</strong>.</p>
+      </div>
+      <div class="panel is-human">
+        <h4 style="color:var(--blood); font-size:1.05rem;">Coarse &amp; fine adjustment</h4>
+        <p style="color:var(--paper-dim); font-size:.88rem; margin-top:8px;">The large <strong style="color:var(--paper);">coarse</strong> knob brings the object into approximate focus first; the small <strong style="color:var(--paper);">fine</strong> knob then sharpens it precisely.</p>
+      </div>
+      <div class="panel is-human">
+        <h4 style="color:var(--blood); font-size:1.05rem;">Sub‑stage diaphragm &amp; condenser</h4>
+        <p style="color:var(--paper-dim); font-size:.88rem; margin-top:8px;">The sub‑stage can be raised or lowered and carries a <strong style="color:var(--paper);">condenser</strong>, whose <strong style="color:var(--paper);">diaphragm</strong> controls exactly how much light gets through.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap reveal" style="margin-top:24px;">
+      <table class="data-table">
+        <caption>The four objective lenses</caption>
+        <thead><tr><th>Objective</th><th>Magnification</th></tr></thead>
+        <tbody>
+          <tr><td>Screening objective</td><td class="mono">4× – 5×</td></tr>
+          <tr><td>Low power objective</td><td class="mono">10× – 12×</td></tr>
+          <tr><td>High power objective</td><td class="mono">40× – 45×</td></tr>
+          <tr><td>Oil immersion objective</td><td class="mono">100×</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel reveal" style="margin-top:26px;">
+      <p style="font-family:var(--mono); font-size:.78rem; color:var(--gold); text-transform:uppercase; letter-spacing:.08em; margin-bottom:16px;">Interactive · total magnification calculator</p>
+      <p class="prose" style="color:var(--paper-dim); font-size:.9rem; margin-bottom:16px;">The eyepiece and objective magnify <em>together</em> — multiply the two to get the total.</p>
+      <div class="compat-picker">
+        <select id="magEyepiece">
+          <option value="10">Eyepiece: 10×</option>
+          <option value="15">Eyepiece: 15×</option>
+          <option value="20">Eyepiece: 20×</option>
+        </select>
+        <div class="arrow-sign">×</div>
+        <select id="magObjective">
+          <option value="4">Screening: 4×</option>
+          <option value="10" selected>Low power: 10×</option>
+          <option value="40">High power: 40×</option>
+          <option value="100">Oil immersion: 100×</option>
+        </select>
+      </div>
+      <div class="compat-result is-ok" id="magResult"></div>
+    </div>
+  </div>
+</section>
+<section class="chapter-section" id="electron">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div class="sec-eyebrow"><span class="numeral">2.5.3</span> Beyond light</div>
+      <h2 class="sec-title">Electron microscope</h2>
+      <p class="sec-lede">Some structures inside a cell are too small for even the best light microscope to separate. The fix: stop using light altogether.</p>
+    </div>
+    <div class="prose reveal">
+      <p>Inside a crowded cytoplasm, fine organelles can blur into an undifferentiated smear under a light microscope — light's own wavelength becomes the limit. The electron microscope solves this by illuminating with a beam of <strong>electron waves</strong> instead of photons, since electrons have a much shorter wavelength. A powerful <strong>electromagnet</strong> stands in for the glass lens, bending the electron beam exactly the way glass bends light — and suddenly, individual organelles snap into focus.</p>
+      <p>There's a catch: nobody can look directly through an electron microscope's eyepiece, because the image forms from electrons, not visible light. Instead, the magnified image is captured and displayed on a <strong>computer monitor</strong> attached to the instrument.</p>
+    </div>
+
+    <div class="compare-grid reveal">
+      <div class="compare-card c-artery">
+        <h4>Light microscope</h4>
+        <ul>
+          <li>Illuminates with ordinary light (photons)</li>
+          <li>Glass lenses bend the light</li>
+          <li>Viewed directly through the eyepiece</li>
+          <li>Found in every school biology lab</li>
+          <li>Limited resolution — fine organelles can blur together</li>
+        </ul>
+      </div>
+      <div class="compare-card c-capillary">
+        <h4>Electron microscope</h4>
+        <ul>
+          <li>Illuminates with a beam of electrons</li>
+          <li>Electromagnets bend the electron beam</li>
+          <li>Viewed on an attached computer monitor</li>
+          <li>Found in specialised research labs</li>
+          <li>Far higher resolution — individual organelles become visible</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="chapter-section is-plant" id="activity">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div class="sec-eyebrow is-plant">Hands‑on</div>
+      <h2 class="sec-title">Individual activity — observing an onion cell</h2>
+      <p class="sec-lede">Put the compound microscope to work on a real plant cell, stained and ready to view.</p>
+    </div>
+
+    <div class="panel reveal is-plant">
+      <div class="activity-label">✎ Activity 1 — Observation of a plant cell (onion cell)</div>
+      <div class="materials-row">
+        <span class="material-chip">Onion</span>
+        <span class="material-chip">Blade</span>
+        <span class="material-chip">Slide &amp; cover slip</span>
+        <span class="material-chip">Watch glass</span>
+        <span class="material-chip">Brush</span>
+        <span class="material-chip">Glycerine</span>
+        <span class="material-chip">Safranin solution</span>
+        <span class="material-chip">Dropper</span>
+        <span class="material-chip">Blotting paper</span>
+        <span class="material-chip">Microscope</span>
+      </div>
+      <div class="procedure-list">
+        <div class="procedure-item"><p>Peel away the onion's dry outer scale leaves and take one swollen, fleshy scale leaf.</p></div>
+        <div class="procedure-item"><p>Using a blade, peel a small, thin layer from the inner surface of the scale, and float it in water in a watch glass.</p></div>
+        <div class="procedure-item"><p>In a second watch glass, prepare a safranin solution — this will act as the stain.</p></div>
+        <div class="procedure-item"><p>With a brush, lift the surface layer out of the water and transfer it into the safranin solution. Wait 30 seconds.</p></div>
+        <div class="procedure-item"><p>Brush the now‑stained layer back into the water of the first watch glass, rinsing off the excess stain.</p></div>
+        <div class="procedure-item"><p>Place 2–3 drops of glycerine at the centre of a clean, dry slide, then brush the stained layer into the glycerine.</p></div>
+        <div class="procedure-item"><p>Lower a cover slip over it carefully, avoiding air bubbles, then view it under the microscope.</p></div>
+      </div>
+      <div class="caution-box"><b>Care:</b> keep the peeled layer as thin and flat as possible, and lower the cover slip slowly from one edge to avoid trapping air bubbles that would obscure the view.</div>
+    </div>
+
+    <div class="aside reveal">
+      <span class="aside__label">Why safranin?</span>
+      <p>Safranin is a stain — it doesn't just colour the cell for visibility, it binds unevenly to different cell structures, making the nucleus, cell wall and cytoplasm easier to tell apart under magnification.</p>
+    </div>
+  </div>
+</section>
+<section class="chapter-section" id="summary">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div class="sec-eyebrow">Zooming out</div>
+      <h2 class="sec-title">The big picture</h2>
+      <p class="sec-lede">Every microscope is solving the same problem — bend something (light or electrons) so a tiny object looks bigger than it really is.</p>
+    </div>
+
+    <div class="duality-grid reveal">
+      <div class="duality-card plant">
+        <h4>❧ Simple microscope</h4>
+        <ul>
+          <li>One lens does all the magnifying</li>
+          <li>Mirror bounces light up through the stage</li>
+          <li>Adjustment screw raises/lowers the lens to focus</li>
+          <li>Good for lower magnification, quick observation</li>
+        </ul>
+      </div>
+      <div class="duality-card human">
+        <h4>♥ Compound microscope</h4>
+        <ul>
+          <li>Eyepiece <em>and</em> objective magnify together</li>
+          <li>Nose piece rotates between several objectives</li>
+          <li>Coarse knob for approximate focus, fine knob for precision</li>
+          <li>Reaches far higher magnification — up to 100× objective alone</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mnemonic-box reveal">
+      <span class="word">"total power = eyepiece × objective"</span>
+      <p>the one formula that explains why a compound microscope so easily out-magnifies a simple one — two lenses multiplying their power together, instead of just one lens working alone.</p>
+    </div>
+
+    <div class="sec-head reveal" style="margin-top:46px;">
+      <h3 class="sec-title" style="font-size:1.3rem;">Parts cheat‑sheet</h3>
+    </div>
+    <div class="cheat-grid reveal">
+      <div class="cheat-card"><div class="name">Base / foot</div><div class="detail">Supports the whole instrument</div></div>
+      <div class="cheat-card"><div class="name">Pillar / stand</div><div class="detail">Vertical column rising from the base</div></div>
+      <div class="cheat-card"><div class="name">Arm</div><div class="detail">Curved support connecting stand to body tube</div></div>
+      <div class="cheat-card"><div class="name">Stage</div><div class="detail">Flat platform that holds the slide</div></div>
+      <div class="cheat-card"><div class="name">Clip</div><div class="detail">Keeps the slide fixed on the stage</div></div>
+      <div class="cheat-card"><div class="name">Mirror</div><div class="detail">Reflects external light up through the stage</div></div>
+      <div class="cheat-card"><div class="name">Body tube</div><div class="detail">Holds eyepiece at one end, objectives at the other</div></div>
+      <div class="cheat-card"><div class="name">Nose piece</div><div class="detail">Rotating turret carrying the objective lenses</div></div>
+      <div class="cheat-card"><div class="name">Eyepiece</div><div class="detail">Lens you look through, ~10×–20×</div></div>
+      <div class="cheat-card"><div class="name">Coarse knob</div><div class="detail">Brings the object into rough focus</div></div>
+      <div class="cheat-card"><div class="name">Fine knob</div><div class="detail">Sharpens the focus precisely</div></div>
+      <div class="cheat-card"><div class="name">Diaphragm</div><div class="detail">Controls how much light passes through</div></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <span class="hand">❧ made for biology, class 9–10 ❧</span>
+  Cell &amp; Tissue of Organism, §2.5 — The Microscope · simple → compound → electron
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+const $ = (sel,ctx)=> (ctx||document).querySelector(sel);
+const $$ = (sel,ctx)=> Array.from((ctx||document).querySelectorAll(sel));
+const clamp = (v,mn,mx)=> Math.max(mn,Math.min(mx,v));
+
+/* ============================================================
+   AMBIENT DRIFT CANVAS
+============================================================ */
+(function drift(){
+  const canvas = document.getElementById('driftCanvas');
+  const ctx = canvas.getContext('2d');
+  let W,H;
+  function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  const N = window.innerWidth < 700 ? 24 : 46;
+  const particles = Array.from({length:N},()=>({
+    x: Math.random()*W, y: Math.random()*H,
+    r: Math.random()*1.6+0.5, s: Math.random()*0.22+0.04, o: Math.random()*0.4+0.08,
+    hue: Math.random()>0.5 ? '238,245,240' : '255,200,87'
+  }));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p=>{
+      if(!reduceMotion){ p.y += p.s; p.x += Math.sin(p.y*0.01)*0.15; if(p.y>H){ p.y=-4; p.x=Math.random()*W; } }
+      ctx.fillStyle = `rgba(${p.hue},${p.o})`;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+    });
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* ============================================================
+   NAV RAIL / PROGRESS / SCROLLSPY / REVEAL
+============================================================ */
+(function nav(){
+  const rail = document.getElementById('rail');
+  const toggle = document.getElementById('railToggle');
+  const scrim = document.getElementById('railScrim');
+  function closeRail(){ rail.classList.remove('is-open'); toggle.classList.remove('is-open'); scrim.classList.remove('is-open'); }
+  toggle.addEventListener('click', ()=>{
+    const open = rail.classList.toggle('is-open');
+    toggle.classList.toggle('is-open', open);
+    scrim.classList.toggle('is-open', open);
+  });
+  scrim.addEventListener('click', closeRail);
+  $$('.rail__item').forEach(a=>a.addEventListener('click', closeRail));
+
+  window.addEventListener('scroll', ()=>{
+    const d = document.documentElement;
+    const pct = (d.scrollTop) / (d.scrollHeight - d.clientHeight) * 100;
+    document.getElementById('topProgress').style.width = clamp(pct,0,100)+'%';
+  }, {passive:true});
+
+  const order = ['intro','simple','compound','electron','activity','summary'];
+  const items = {}; order.forEach(id=>{ items[id] = document.querySelector(`.rail__item[data-target="${id}"]`); });
+  function updateRail(id){
+    const idx = order.indexOf(id);
+    order.forEach((oid,i)=>{
+      const el = items[oid]; if(!el) return;
+      el.classList.toggle('is-active', i===idx);
+      el.classList.toggle('is-done', i<idx);
+    });
+  }
+  const sections = order.map(id=>document.getElementById(id)).filter(Boolean);
+  const secObserver = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting) updateRail(e.target.id); });
+  }, {rootMargin:'-42% 0px -50% 0px', threshold:0});
+  sections.forEach(s=>secObserver.observe(s));
+
+  const revealObserver = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('is-visible'); revealObserver.unobserve(e.target); } });
+  }, {threshold:0.1});
+  $$('.reveal').forEach(el=>revealObserver.observe(el));
+})();
+
+/* ============================================================
+   SIMPLE MICROSCOPE — HOTSPOT DIAGRAM
+============================================================ */
+(function simpleHotspots(){
+  const PARTS = {
+    handle: {name:'Handle', desc:'The curved bracket at the very top, used to carry the microscope safely.'},
+    eyepiece: {name:'Eye piece', desc:'The lens you look through, sitting at the top of the tube.'},
+    drawtube: {name:'Draw tube', desc:'The tube running from the base up to the eyepiece, holding the lens system.'},
+    clip: {name:'Clip', desc:'Holds the slide firmly in place on the stage.'},
+    stage: {name:'Stage', desc:'The flat glass platform where the slide with the object sits.'},
+    screw: {name:'Adjustment screw', desc:'Turning this raises or lowers the lens until the object comes into focus.'},
+    pillar: {name:'Pillar', desc:'The vertical column rising from the base, supporting the whole instrument.'},
+    mirror: {name:'Mirror', desc:'A two‑sided mirror below the stage that reflects external light up through it.'},
+    base: {name:'Base (the foot)', desc:'The part that holds and supports the entire microscope.'}
+  };
+  const wrap = document.getElementById('simpleHotspotWrap');
+  const readout = document.getElementById('simpleReadout');
+  function show(part){
+    $$('.hotspot', wrap).forEach(h=>h.classList.toggle('is-active', h.dataset.part===part));
+    const p = PARTS[part];
+    readout.innerHTML = `<h5>${p.name}</h5><p>${p.desc}</p>`;
+  }
+  wrap.addEventListener('click', e=>{
+    const dot = e.target.closest('.hotspot'); if(!dot) return;
+    show(dot.dataset.part);
+  });
+  show('stage');
+})();
+
+/* ============================================================
+   COMPOUND MICROSCOPE — HOTSPOT DIAGRAM
+============================================================ */
+(function compoundHotspots(){
+  const PARTS = {
+    eyepiece: {name:'Eye piece', desc:'One (monocular) or two (binocular) lenses at the top of the body tube — usually 10×–20×.'},
+    drawtube: {name:'Draw tube', desc:'Part of the body tube assembly that can slide to adjust the light path.'},
+    coarse: {name:'Coarse adjustment knob', desc:'The large knob used first, to bring the object into approximate focus.'},
+    fine: {name:'Fine adjustment knob', desc:'The small knob used after the coarse knob, for precise focusing.'},
+    arm: {name:'Arm', desc:'The curved part above the stand, connecting the base to the body tube.'},
+    stage: {name:'Stage', desc:'Attached to the lower part of the arm — holds the slide directly under the objective.'},
+    inclination: {name:'Inclination screw', desc:'Lets the whole upper assembly tilt to a comfortable viewing angle.'},
+    pillar: {name:'Pillar', desc:'The vertical stand rising from the base.'},
+    base: {name:'Base', desc:'The platform‑like part below the stand that supports everything.'},
+    bodytube: {name:'Body tube', desc:'The tubular part at the top — eyepiece at one end, objectives at the other.'},
+    nosepiece: {name:'Nose piece', desc:'The revolving turret below the body tube that holds the objective lenses.'},
+    objective: {name:'Objective', desc:'The lens pointing at the slide — low power (10–12×), high power (40–45×), or oil immersion (100×).'},
+    diaphragm: {name:'Diaphragm', desc:'Controls exactly how much light passes up through the condenser to the stage.'},
+    diaphragmscrew: {name:'Diaphragm screw', desc:'Adjusts the diaphragm to let in more or less light.'},
+    mirror: {name:'Mirror', desc:'Reflects available light up toward the condenser and stage.'}
+  };
+  const wrap = document.getElementById('compoundHotspotWrap');
+  const readout = document.getElementById('compoundReadout');
+  function show(part){
+    $$('.hotspot', wrap).forEach(h=>h.classList.toggle('is-active', h.dataset.part===part));
+    const p = PARTS[part];
+    readout.innerHTML = `<h5>${p.name}</h5><p>${p.desc}</p>`;
+  }
+  wrap.addEventListener('click', e=>{
+    const dot = e.target.closest('.hotspot'); if(!dot) return;
+    show(dot.dataset.part);
+  });
+  show('nosepiece');
+})();
+
+/* ============================================================
+   TOTAL MAGNIFICATION CALCULATOR
+============================================================ */
+(function magnification(){
+  const eyepieceSelect = document.getElementById('magEyepiece');
+  const objectiveSelect = document.getElementById('magObjective');
+  const resultEl = document.getElementById('magResult');
+  function compute(){
+    const eye = +eyepieceSelect.value;
+    const obj = +objectiveSelect.value;
+    const total = eye*obj;
+    resultEl.innerHTML = `<div class="verdict">${eye}× × ${obj}× = ${total}×</div><div class="why">That's how many times larger the object appears than its real size.</div>`;
+  }
+  eyepieceSelect.addEventListener('change', compute);
+  objectiveSelect.addEventListener('change', compute);
+  compute();
+})();
+
+})();
+
+</script>
+</body>
+</html>
